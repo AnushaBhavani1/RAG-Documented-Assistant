@@ -1,152 +1,142 @@
+
+
 # RAG Document Assistant
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)]()
-[![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)]()
-[![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)]()
-[![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)]()
+**A Retrieval-Augmented Generation application built with Next.js, TypeScript, LangChain.js, and Supabase.**
 
-> A Retrieval-Augmented Generation (RAG) application that ingests web pages and documents to provide context-aware LLM responses, built to reduce AI hallucinations.
-
-**Live Demo:** Currently building V2 with an improved UI/UX! 🚧
-
-![App Screenshot](./public/demo-screenshot.png) 
+A web-based AI assistant that processes website content, converts it into vector embeddings, and uses semantic search to retrieve relevant information before generating context-aware answers.
 
 ## Overview
 
-This project is a functional MVP of an intelligent document assistant. It allows users to input URLs or text, processes that data into vector embeddings, and uses semantic search to answer questions strictly based on the provided context. 
+RAG Document Assistant allows users to provide website URLs and interact with an AI assistant using information extracted from those sources.
 
-The goal of this application is to demonstrate a complete AI data pipeline: from raw data ingestion and chunking to vector storage and prompt injection.
+The application follows a Retrieval-Augmented Generation pipeline to improve response relevance by grounding answers in retrieved document content rather than relying entirely on the language model's pre-trained knowledge.
+
+### Key Features
+
+- **Website Ingestion:** Extracts website content and converts it into Markdown.
+- **Text Chunking:** Splits extracted content into smaller chunks using LangChain.
+- **Local Embeddings:** Generates vector embeddings using Transformers.js.
+- **Semantic Search:** Retrieves relevant content using Supabase and pgvector.
+- **Context-Aware Responses:** Generates answers using retrieved document context.
+- **Chat History:** Stores conversations in Supabase and supports follow-up questions.
+- **Streaming Responses:** Streams generated answers to the frontend.
+- **Multiple Conversations:** Maintains separate chat sessions and associated document context.
 
 ## System Architecture
 
-The pipeline is designed to be efficient and modular:
+The application follows this workflow:
 
-```mermaid
-  graph TD;
-    A[User Input / URL] -->|Jina Reader API| B(Document Ingestion)
-    B -->|LangChain.js| C(Text Splitter / Chunking)
-    C -->|Transformers.js / Xenova| D(Local Embedding Generation)
-    D -->|pgvector| E[(Supabase Vector Store)]
-    
-    F[User Question] --> G(Generate Query Embedding)
-    G -->|Similarity Search| E
-    E -->|Context| H(Prompt Injection)
-    
-    K[(Chat History)] <-->|Sliding Window| H
-    
-    H -->|OpenRouter / Gemini| I[LLM Response]
-    I --> J[Next.js Frontend]
-    I -->|Save Message| K
-```
+1. User submits a website URL.
+2. Website content is extracted using Jina Reader.
+3. LangChain splits the extracted content into chunks.
+4. Transformers.js generates embeddings locally.
+5. Embeddings and document chunks are stored in Supabase.
+6. The user's question is converted into an embedding.
+7. Supabase pgvector performs similarity search to retrieve relevant chunks.
+8. Retrieved content and conversation history are passed to the language model.
+9. OpenRouter generates a context-aware response.
+10. The response is streamed to the frontend, and conversation history is stored.
 
-## Tech Stack
+## Technology Stack
 
-- **Frontend & API:** Next.js (App Router), React, TypeScript, TailwindCSS.
-- **AI Orchestration:** `LangChain.js`.
-- **Data Ingestion:** `Jina Reader` .
-- **Embeddings:** `@xenova/transformers`.
-- **Vector Database:** `Supabase` + `pgvector`.
-- **LLM Provider:** OpenRouter / Gemini API.
+| Category | Technologies |
+|---|---|
+| Frontend | Next.js, React, TypeScript |
+| Styling | Tailwind CSS |
+| AI Orchestration | LangChain.js |
+| Web Content Extraction | Jina Reader |
+| Embeddings | Transformers.js |
+| Embedding Model | all-MiniLM-L6-v2 |
+| Vector Database | Supabase, PostgreSQL, pgvector |
+| LLM Provider | OpenRouter |
+| Version Control | Git, GitHub |
 
-## Technical Decisions & Trade-offs
+## Technical Implementation
 
-When building this MVP, I focused on optimizing for cost, data quality, and privacy:
+### 1. Document Ingestion
+Uses Jina Reader to extract website content in a structured Markdown format, making it suitable for further processing.
 
-- **Handling Dynamic Content:** Switched from Firecrawl to Jina Reader. While Firecrawl is powerful, Jina provides more tokens to translate HTML to Markdown, while keeping it structured for LLM performance. 
-- **Local vs. API Embeddings:** Instead of downloading thousands of vectors into the Node.js runtime (which caused memory pressure), the system delegates the **Cosine Similarity** math directly to PostgreSQL using pgvector. 
-- **Conversation Memory (Sliding Window):** Implemented a persistent chat history in Supabase *(Currently it is set to 6 messages but it can be changed)*. The system retrieves the last N messages to provide context for follow-up questions, allowing for a natural conversation flow without exceeding the LLM's context window.
-- **Latency & LLM Inference:** Currently, the chat response time is tied to the full completion of the LLM generation (avg. 10-20s). While the Vector Search in Supabase is sub-millisecond, the end to end latency is dominated by the remote inference. For this MVP, I prioritized a simple Request-Response architecture over the complexity of WebSockets or Server-Sent Events (SSE)
+### 2. Text Processing and Embeddings
+LangChain's Markdown text splitter divides extracted content into manageable chunks. Transformers.js generates embeddings locally using the all-MiniLM-L6-v2 model.
 
+### 3. Vector Storage and Retrieval
+Document chunks and their embeddings are stored in Supabase. The pgvector extension performs similarity searches to identify content relevant to user questions.
+
+### 4. Context-Aware Generation
+Retrieved document chunks are combined with the user's question and relevant conversation history. The language model generates responses based on the supplied context.
+
+### 5. Conversation Management
+Chat sessions and message history are stored in Supabase. A sliding conversation window provides context for follow-up questions.
+
+### 6. Streaming Responses
+Server-Sent Events (SSE) deliver generated response chunks to the frontend as they are produced, improving the conversational experience.
 
 ## Getting Started
 
-Follow these steps to run the project locally.
+### Prerequisites
 
-### 1. Prerequisites
-- Node.js 18+ and `npm` / `pnpm`
-- A Supabase project with the `pgvector` extension enabled.
+- Node.js 18 or later
+- pnpm or npm
+- A Supabase account
+- An OpenRouter API key
 
-### 2. Environment Variables
-Clone the repository and create a `.env` file in the root directory:
+### 1. Clone the Repository
 
-```env
-# Supabase Configuration
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-
-# AI & Scraping Keys
-OPENROUTER_API_KEY=your_openrouter_key
+```bash
+git clone https://github.com/AnushaBhavani1/RAG-Documented-Assistant.git
+cd RAG-Documented-Assistant
 ```
 
-### 3. Database Setup (Supabase)
-Run the following SQL in your Supabase SQL Editor to prepare the vector store:
-```sql
-create extension if not exists vector;
+### 2. Install Dependencies
 
-create table chats (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  created_at timestamp with time zone default timezone('utc'::text, now())
-);
-
-create table documents (
-  id bigserial primary key,
-  content text,
-  metadata jsonb,
-  embedding vector(384),
-  chat_id uuid references chats(id) on delete cascade
-);
-
-create table articles (
-  id bigserial primary key,
-  markdown text,
-  created_at timestamp with time zone default timezone('utc'::text, now())
-);
-
-create table chat_history (
-  id bigserial primary key,
-  role text not null, 
-  content text not null,
-  created_at timestamp with time zone default timezone('utc'::text, now()),
-  chat_id uuid references chats(id) on delete cascade 
-);
-
-create or replace function match_documents (
-  query_embedding vector(384),
-  p_chat_id uuid,          
-  match_count int default 4     
-) returns table (
-  id bigint,
-  content text,
-  metadata jsonb,
-  similarity float
-)
-language plpgsql
-as $$
-begin
-  return query
-  select
-    documents.id,
-    documents.content,
-    documents.metadata,
-    1 - (documents.embedding <=> query_embedding) as similarity
-  from documents
-  where documents.chat_id = p_chat_id 
-  order by documents.embedding <=> query_embedding
-  limit match_count;
-end;
-$$;
-```
-
-### 4. Installation & Run
 ```bash
 pnpm install
+```
+
+### 3. Configure Environment Variables
+
+Create a `.env.local` file in the project root:
+
+```env
+NEXT_OPENROUTER_MODEL_NAME=openai/gpt-4o
+NEXT_OPENROUTER_TOKEN=your_openrouter_key
+
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+```
+
+Replace the placeholder values with your own credentials. Never commit API keys or secrets to GitHub.
+
+### 4. Configure Supabase
+
+Enable the `vector` extension in your Supabase project and create the required database tables:
+
+- `chats` – Stores chat sessions.
+- `articles` – Stores extracted website content.
+- `documents` – Stores document chunks and vector embeddings.
+- `chat_history` – Stores conversation messages.
+
+Create the `match_documents` PostgreSQL function to perform similarity searches using pgvector. Configure the necessary Row Level Security (RLS) policies for your application.
+
+### 5. Run the Application
+
+```bash
 pnpm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-### 5. Roadmap
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-- [X] **Streaming Responses:** Implement Server-Sent Events (SSE) or the Vercel AI SDK to stream the LLM response word-by-word, significantly improving the perceived latency and User Experience (UX).
-- [ ] **UI/UX Decoupling:** Refactor the interface into dedicated routes (e.g., `/ingest` and `/chat`) to separate the knowledge management from the interaction layer, providing a cleaner, distraction-free user experience.
-- [ ] **Multi-Context Workspaces:** Implement session management to allow multiple isolated chats. This will enable users to switch between different knowledge bases (e.g., a Python-focused assistant vs. a Java-focused one) without context contamination.
+## Future Enhancements
+
+- [ ] Improve UI/UX with dedicated ingestion and chat interfaces.
+- [ ] Support multiple document formats, including PDF and DOCX.
+- [ ] Introduce multi-context workspaces for managing separate knowledge bases.
+- [ ] Improve retrieval accuracy through advanced search and reranking.
+- [ ] Add authentication and user-specific document management.
+- [ ] Optimize response latency and embedding generation.
+
+## License
+
+This project is licensed under the MIT License.
+
