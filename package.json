@@ -1,0 +1,40 @@
+{
+  "name": "chatbot_api",
+  "version": "1.0.0",
+  "description": "An API designed to be incorporated into your website",
+  "main": "index.js",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "update-deps": "npx npm-check-updates -i"
+  },
+  "author": "Juan Jose Sanchez Gonzalez",
+  "license": "AFL-3.0",
+  "dependencies": {
+    "@huggingface/transformers": "^4.2.0",
+    "@langchain/community": "^1.1.22",
+    "@langchain/core": "^1.1.32",
+    "@langchain/openai": "^1.4.5",
+    "@langchain/pinecone": "^1.0.1",
+    "@langchain/textsplitters": "^1.0.1",
+    "@supabase/supabase-js": "^2.99.1",
+    "express": "^5.2.1",
+    "langchain": "^1.2.31",
+    "next": "^16.1.6",
+    "next-themes": "^0.4.6",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.4",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.2.2",
+    "@types/json-schema": "^7.0.15",
+    "@types/node": "^25.5.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "postcss": "^8.5.8",
+    "tailwindcss": "^4.2.2",
+    "typescript": "^5.9.3"
+  }
+}
